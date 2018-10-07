@@ -1,6 +1,7 @@
 extern crate termion;
 
 use std::{thread, time};
+use std::io::{self, Read};
 
 const EMPTY: i32 = 0;
 const CONDUCTOR: i32 = 1;
@@ -24,64 +25,90 @@ fn show(vec: &Vec<Vec<i32>>) {
 fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
     let mut n = 0;
 
-    for i in -1..1 as i32 {
+    // up
+    for i in -1..=1 as i32 {
         if y == 0 {
             break;
         }
 
-        if x == 0 || x + 1 >= vec[y].len() {
-            continue
+        let xi = x as i32 + i;
+        if xi < 0 || xi >= vec[y-1].len() as i32 {
+            continue;
         }
 
-        let xi = x as i32 +i;
         if vec[y-1][xi as usize] == HEAD {
             n += 1;
         }
     }
 
-    for i in -1..1 as i32 {
+    // down
+    for i in -1..=1 as i32 {
         if y + 1 >= vec.len() {
             break;
         }
 
-        if x == 0 || x + 1 >= vec[y].len() {
-            continue
+        let xi = x as i32 + i;
+        if xi < 0 || xi >= vec[y+1].len() as i32 {
+            continue;
         }
 
-        let xi = x as i32 +i;
         if vec[y+1][xi as usize] == HEAD {
             n += 1;
         }
     }
 
+    // same
     if x != 0 {
         if vec[y][x-1] == HEAD {
             n += 1;
         }
     }
 
+    // same
     if x+1 != vec[y].len() {
         if vec[y][x+1] == HEAD {
             n += 1;
         }
     }
-    
+
     n
 }
 
-fn main() {
-    let mut vec = vec!(
-        vec!(
-            EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, CONDUCTOR, CONDUCTOR, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY
-        ),
-        vec!(
-            TAIL, HEAD, CONDUCTOR, CONDUCTOR, CONDUCTOR, CONDUCTOR, CONDUCTOR, EMPTY, CONDUCTOR, CONDUCTOR, CONDUCTOR, CONDUCTOR, CONDUCTOR, CONDUCTOR
-        ),
-        vec!(
-            EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, CONDUCTOR, CONDUCTOR, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY
-        )
-    );
+fn read_from_stdin() -> Vec<Vec<i32>> {
+    let mut buffer = String::new();
+    io::stdin().read_to_string(&mut buffer)
+        .expect("Can not read from stdin");
 
+    let mut vec: Vec<Vec<i32>> = Vec::new();
+    vec.push(Vec::new());
+    let mut sy = 0;
+    
+    for (_i, c) in buffer.chars().enumerate() {
+        let mut field = 0;
+        if c == '\n' {
+            vec.push(Vec::new());
+            sy += 1;
+            continue;
+        }
+
+        if c == ' ' {
+            field = EMPTY;
+        }
+        else if c == '=' {
+            field = CONDUCTOR;
+        } else if c == '@' {
+            field = HEAD;
+        } else if c == '#' {
+            field = TAIL;
+        }
+        vec[sy].push(field);
+    }
+
+    return vec;
+}
+
+fn main() {
+    let mut vec = read_from_stdin();
     //println!("{}", termion::clear::All);
     show(&vec);
     loop {
@@ -100,6 +127,7 @@ fn main() {
                 }
                 else if *field == CONDUCTOR {
                     let n = number_of_neighborhood(&vec, x, y);
+                        
                     if n == 1 || n == 2 {
                         vec_row.push(HEAD);
                     } else {
@@ -109,7 +137,6 @@ fn main() {
             }
             vec_new.push(vec_row);
         }
-        show(&vec);
         show(&vec_new);
         vec = vec_new;
         thread::sleep(time::Duration::from_millis(1000));
