@@ -11,10 +11,10 @@ const TAIL: i32 = 3;
 const CHARS: [char; 4] = [' ', '=', '@', '#'];
 
 fn show(vec: &Vec<Vec<i32>>) {
-    println!("{}{}", termion::clear::All, termion::cursor::Goto(1, 10));
+    println!("{}{}", termion::clear::All, termion::cursor::Goto(10, 10));
     for (y, row) in vec.iter().enumerate() {
         for (x, field) in row.iter().enumerate() {
-            let i = x+1;
+            let i = 10+x;
             let j = 10+y;
             println!("{}{}", termion::cursor::Goto(i as u16, j as u16), CHARS[*field as usize]);
         }
@@ -109,7 +109,7 @@ fn read_from_stdin() -> Vec<Vec<i32>> {
 
 fn main() {
     let mut vec = read_from_stdin();
-    //println!("{}", termion::clear::All);
+    println!("{}", termion::clear::All);
     show(&vec);
     loop {
         let mut vec_new: Vec<Vec<i32>> = Vec::with_capacity(vec.len());
@@ -139,6 +139,6 @@ fn main() {
         }
         show(&vec_new);
         vec = vec_new;
-        thread::sleep(time::Duration::from_millis(1000));
+        thread::sleep(time::Duration::from_millis(500));
     }
 }
