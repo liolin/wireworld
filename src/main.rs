@@ -18,7 +18,6 @@ const SIZE: u32 = 30;
 fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
     let mut n = 0;
 
-    // up
     for i in -1..=1 as i32 {
         if y == 0 {
             break;
@@ -34,7 +33,6 @@ fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
         }
     }
 
-    // down
     for i in -1..=1 as i32 {
         if y + 1 >= vec.len() {
             break;
@@ -50,14 +48,12 @@ fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
         }
     }
 
-    // same
     if x != 0 {
         if vec[y][x-1] == HEAD {
             n += 1;
         }
     }
 
-    // same
     if x+1 != vec[y].len() {
         if vec[y][x+1] == HEAD {
             n += 1;
@@ -72,32 +68,27 @@ fn read_from_stdin() -> Vec<Vec<i32>> {
     io::stdin().read_to_string(&mut buffer)
         .expect("Can not read from stdin");
 
-    let mut vec: Vec<Vec<i32>> = Vec::new();
-    vec.push(Vec::new());
-    let mut sy = 0;
+    let mut vec = vec![vec![EMPTY; 0]];
+    let mut y = 0;
 
     for (_i, c) in buffer.chars().enumerate() {
-        let mut field = 0;
         if c == '\n' {
             vec.push(Vec::new());
-            sy += 1;
+            y += 1;
             continue;
         }
 
-        if c == ' ' {
-            field = EMPTY;
-        }
-        else if c == '=' {
-            field = CONDUCTOR;
-        } else if c == '@' {
-            field = HEAD;
-        } else if c == '#' {
-            field = TAIL;
-        }
-        vec[sy].push(field);
+        let field = match c {
+            ' ' => EMPTY,
+            '=' => CONDUCTOR,
+            '@' => HEAD,
+            '#' => TAIL,
+            _ => EMPTY
+        };
+        vec[y].push(field);
     }
 
-    return vec;
+    vec
 }
 
 fn calculate_next_gen(vec: &Vec<Vec<i32>>) -> Vec<Vec<i32>> {
@@ -105,28 +96,25 @@ fn calculate_next_gen(vec: &Vec<Vec<i32>>) -> Vec<Vec<i32>> {
     for (y, row) in vec.iter().enumerate() {
         let mut vec_row: Vec<i32> = Vec::new();
         for (x, field) in row.iter().enumerate() {
-            if *field == HEAD {
-                vec_row.push(TAIL);
-            }
-            else if *field == TAIL {
-                vec_row.push(CONDUCTOR);
-            }
-            else if *field == EMPTY {
-                vec_row.push(EMPTY);
-            }
-            else if *field == CONDUCTOR {
-                let n = number_of_neighborhood(&vec, x, y);
-                if n == 1 || n == 2 {
-                    vec_row.push(HEAD);
-                } else {
-                    vec_row.push(CONDUCTOR);
-                }
+            match *field {
+                HEAD => vec_row.push(TAIL),
+                TAIL => vec_row.push(CONDUCTOR),
+                EMPTY => vec_row.push(EMPTY),
+                CONDUCTOR => {
+                    let n = number_of_neighborhood(&vec, x, y);
+                    if n == 1 || n == 2 {
+                        vec_row.push(HEAD);
+                    } else {
+                        vec_row.push(CONDUCTOR);
+                    }
+                },
+                _ => { }
             }
         }
         vec_new.push(vec_row);
     }
 
-    return vec_new;
+    vec_new
 }
 
 fn calculate_rectangels(vec: &Vec<Vec<i32>>) -> Vec<RectangleShape> {
@@ -137,7 +125,9 @@ fn calculate_rectangels(vec: &Vec<Vec<i32>>) -> Vec<RectangleShape> {
             let i = SIZE*x as u32;
             let j = SIZE*y as u32;
 
-            let mut rectangle = RectangleShape::with_size(Vector2f::new(SIZE as f32, SIZE as f32));
+            let mut rectangle = RectangleShape::with_size(
+                Vector2f::new(SIZE as f32, SIZE as f32)
+            );
             rectangle.set_position(Vector2f::new(i as f32, j as f32));
             rectangle.set_outline_thickness(1.);
             rectangle.set_outline_color(&Color::GREEN);
@@ -168,12 +158,11 @@ fn main() {
 
     let mut vec = read_from_stdin();
 
-    // event loop
     while render_window.is_open() {
         while let Some(event) = render_window.poll_event() {
             match event {
                 Event::Closed | Event::KeyPressed { code: Key::Escape, .. } => render_window.close(),
-                _ => { /* Do nothing */ }
+                _ => {}
             }
         }
 
