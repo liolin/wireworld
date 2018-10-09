@@ -2,8 +2,8 @@ extern crate sfml;
 
 use std::io::{self, Read};
 
-use sfml::graphics::{RenderWindow, RenderTarget, Color, RectangleShape, Transformable, Shape};
-use sfml::window::{VideoMode, Style, Event, Key};
+use sfml::graphics::{Color, RectangleShape, RenderWindow, RenderTarget, Shape, Transformable};
+use sfml::window::{Event, Key, Style, VideoMode};
 use sfml::system::Vector2f;
 
 const EMPTY: i32 = 0;
@@ -11,7 +11,9 @@ const CONDUCTOR: i32 = 1;
 const HEAD: i32 = 2;
 const TAIL: i32 = 3;
 
-const SIZE: i32 = 30;
+const WIDTH: u32 = 800;
+const HEIGHT: u32 = 600;
+const SIZE: u32 = 30;
 
 fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
     let mut n = 0;
@@ -127,10 +129,37 @@ fn calculate_next_gen(vec: &Vec<Vec<i32>>) -> Vec<Vec<i32>> {
     return vec_new;
 }
 
+fn calculate_rectangels(vec: &Vec<Vec<i32>>) -> Vec<RectangleShape> {
+    let mut vec_shape: Vec<RectangleShape> = Vec::new();
+
+    for (y, row) in vec.iter().enumerate() {
+        for (x, field) in row.iter().enumerate() {
+            let i = SIZE*x as u32;
+            let j = SIZE*y as u32;
+
+            let mut rectangle = RectangleShape::with_size(Vector2f::new(SIZE as f32, SIZE as f32));
+            rectangle.set_position(Vector2f::new(i as f32, j as f32));
+            rectangle.set_outline_thickness(1.);
+            rectangle.set_outline_color(&Color::GREEN);
+
+            match *field {
+                EMPTY => rectangle.set_fill_color(&Color::BLACK),
+                CONDUCTOR => rectangle.set_fill_color(&Color::YELLOW),
+                HEAD => rectangle.set_fill_color(&Color::BLUE),
+                TAIL => rectangle.set_fill_color(&Color::RED),
+                _ => {}
+            }
+            vec_shape.push(rectangle);
+        }
+    }
+
+    vec_shape
+}
+
 fn main() {
     let desktop = VideoMode::desktop_mode();
     let mut render_window = RenderWindow::new(
-        VideoMode::new(800, 600, desktop.bits_per_pixel),
+        VideoMode::new(WIDTH, HEIGHT, desktop.bits_per_pixel),
         "WireWorld",
         Style::CLOSE,
         &Default::default()
@@ -138,6 +167,7 @@ fn main() {
     render_window.set_framerate_limit(3);
 
     let mut vec = read_from_stdin();
+
     // event loop
     while render_window.is_open() {
         while let Some(event) = render_window.poll_event() {
@@ -147,29 +177,10 @@ fn main() {
             }
         }
 
-        vec = calculate_next_gen(&vec);
         render_window.clear(&Color::BLACK);
-
-        for (y, row) in vec.iter().enumerate() {
-            for (x, field) in row.iter().enumerate() {
-                let i = SIZE+(SIZE*x as i32);
-                let j = SIZE+(SIZE*y as i32);
-                let mut rectangle = RectangleShape::with_size(Vector2f::new(SIZE as f32, SIZE as f32));
-                rectangle.set_position(Vector2f::new(i as f32, j as f32));
-                rectangle.set_outline_thickness(1.);
-                rectangle.set_outline_color(&Color::GREEN);
-
-                if *field == EMPTY {
-                    rectangle.set_fill_color(&Color::BLACK);
-                } else if *field == CONDUCTOR {
-                    rectangle.set_fill_color(&Color::YELLOW);
-                } else if *field == HEAD {
-                    rectangle.set_fill_color(&Color::BLUE);
-                } else if *field == TAIL {
-                    rectangle.set_fill_color(&Color::RED);
-                }
-                render_window.draw(&rectangle);
-            }
+        vec = calculate_next_gen(&vec);
+        for shape in calculate_rectangels(&vec) {
+            render_window.draw(&shape);
         }
 
         render_window.display();
