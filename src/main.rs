@@ -1,26 +1,18 @@
-extern crate termion;
+extern crate sfml;
 
 use std::{thread, time};
 use std::io::{self, Read};
+
+use sfml::graphics::{RenderWindow, RenderTarget, Color, RectangleShape, Transformable, Shape};
+use sfml::window::{VideoMode, Style, Event, Key};
+use sfml::system::Vector2f;
 
 const EMPTY: i32 = 0;
 const CONDUCTOR: i32 = 1;
 const HEAD: i32 = 2;
 const TAIL: i32 = 3;
 
-const CHARS: [char; 4] = [' ', '=', '@', '#'];
-
-fn show(vec: &Vec<Vec<i32>>) {
-    println!("{}{}", termion::clear::All, termion::cursor::Goto(10, 10));
-    for (y, row) in vec.iter().enumerate() {
-        for (x, field) in row.iter().enumerate() {
-            let i = 10+x;
-            let j = 10+y;
-            println!("{}{}", termion::cursor::Goto(i as u16, j as u16), CHARS[*field as usize]);
-        }
-    }
-    println!("\n");
-}
+const SIZE: i32 = 30;
 
 fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
     let mut n = 0;
@@ -82,7 +74,7 @@ fn read_from_stdin() -> Vec<Vec<i32>> {
     let mut vec: Vec<Vec<i32>> = Vec::new();
     vec.push(Vec::new());
     let mut sy = 0;
-    
+
     for (_i, c) in buffer.chars().enumerate() {
         let mut field = 0;
         if c == '\n' {
@@ -107,38 +99,78 @@ fn read_from_stdin() -> Vec<Vec<i32>> {
     return vec;
 }
 
-fn main() {
-    let mut vec = read_from_stdin();
-    println!("{}", termion::clear::All);
-    show(&vec);
-    loop {
-        let mut vec_new: Vec<Vec<i32>> = Vec::with_capacity(vec.len());
-        for (y, row) in vec.iter().enumerate() {
-            let mut vec_row: Vec<i32> = Vec::new();
-            for (x, field) in row.iter().enumerate() {
-                if *field == HEAD {
-                    vec_row.push(TAIL);
-                }
-                else if *field == TAIL {
+fn calculate_next_gen(vec: &Vec<Vec<i32>>) -> Vec<Vec<i32>> {
+    let mut vec_new: Vec<Vec<i32>> = Vec::with_capacity(vec.len());
+    for (y, row) in vec.iter().enumerate() {
+        let mut vec_row: Vec<i32> = Vec::new();
+        for (x, field) in row.iter().enumerate() {
+            if *field == HEAD {
+                vec_row.push(TAIL);
+            }
+            else if *field == TAIL {
+                vec_row.push(CONDUCTOR);
+            }
+            else if *field == EMPTY {
+                vec_row.push(EMPTY);
+            }
+            else if *field == CONDUCTOR {
+                let n = number_of_neighborhood(&vec, x, y);
+                if n == 1 || n == 2 {
+                    vec_row.push(HEAD);
+                } else {
                     vec_row.push(CONDUCTOR);
                 }
-                else if *field == EMPTY {
-                    vec_row.push(EMPTY);
-                }
-                else if *field == CONDUCTOR {
-                    let n = number_of_neighborhood(&vec, x, y);
-                        
-                    if n == 1 || n == 2 {
-                        vec_row.push(HEAD);
-                    } else {
-                        vec_row.push(CONDUCTOR);
-                    }
-                }
             }
-            vec_new.push(vec_row);
         }
-        show(&vec_new);
-        vec = vec_new;
+        vec_new.push(vec_row);
+    }
+
+    return vec_new;
+}
+
+fn main() {
+    let desktop = VideoMode::desktop_mode();
+    let mut render_window = RenderWindow::new(
+        VideoMode::new(800, 600, desktop.bits_per_pixel),
+        "WireWorld",
+        Style::CLOSE,
+        &Default::default()
+    );
+
+    let mut vec = read_from_stdin();
+    // event loop
+    while render_window.is_open() {
+        while let Some(event) = render_window.poll_event() {
+            match event {
+                Event::Closed | Event::KeyPressed { code: Key::Escape, .. } => render_window.close(),
+                _ => { /* Do nothing */ }
+            }
+        }
+
+        vec = calculate_next_gen(&vec);
         thread::sleep(time::Duration::from_millis(500));
+        render_window.clear(&Color::BLACK);
+
+        for (y, row) in vec.iter().enumerate() {
+            for (x, field) in row.iter().enumerate() {
+                let i = SIZE+(SIZE*x as i32);
+                let j = SIZE+(SIZE*y as i32);
+                let mut rectangle = RectangleShape::with_size(Vector2f::new(SIZE as f32, SIZE as f32));
+                rectangle.set_position(Vector2f::new(i as f32, j as f32));
+
+                if *field == EMPTY {
+                    rectangle.set_fill_color(&Color::BLACK);
+                } else if *field == CONDUCTOR {
+                    rectangle.set_fill_color(&Color::YELLOW);
+                } else if *field == HEAD {
+                    rectangle.set_fill_color(&Color::BLUE);
+                } else if *field == TAIL {
+                    rectangle.set_fill_color(&Color::RED);
+                }
+                render_window.draw(&rectangle);
+            }
+        }
+
+        render_window.display();
     }
 }
