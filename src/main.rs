@@ -156,6 +156,8 @@ fn main() {
                 let j = SIZE+(SIZE*y as i32);
                 let mut rectangle = RectangleShape::with_size(Vector2f::new(SIZE as f32, SIZE as f32));
                 rectangle.set_position(Vector2f::new(i as f32, j as f32));
+                rectangle.set_outline_thickness(1.);
+                rectangle.set_outline_color(&Color::GREEN);
 
                 if *field == EMPTY {
                     rectangle.set_fill_color(&Color::BLACK);
