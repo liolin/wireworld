@@ -11,9 +11,9 @@ const CONDUCTOR: i32 = 1;
 const HEAD: i32 = 2;
 const TAIL: i32 = 3;
 
-const WIDTH: u32 = 800;
-const HEIGHT: u32 = 600;
-const SIZE: u32 = 30;
+const WIDTH: u32 = 1000;
+const HEIGHT: u32 = 800;
+const SIZE: u32 = 20;
 
 fn number_of_neighborhood(vec: &Vec<Vec<i32>>, x: usize, y: usize) -> i32 {
     let mut n = 0;
@@ -79,10 +79,11 @@ fn read_from_stdin() -> Vec<Vec<i32>> {
         }
 
         let field = match c {
+            'E' => HEAD,
+            'Q' => TAIL,
+            '#' => CONDUCTOR,
             ' ' => EMPTY,
-            '=' => CONDUCTOR,
-            '@' => HEAD,
-            '#' => TAIL,
+            '.' => EMPTY,
             _ => EMPTY
         };
         vec[y].push(field);
