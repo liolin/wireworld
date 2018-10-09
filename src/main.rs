@@ -1,6 +1,5 @@
 extern crate sfml;
 
-use std::{thread, time};
 use std::io::{self, Read};
 
 use sfml::graphics::{RenderWindow, RenderTarget, Color, RectangleShape, Transformable, Shape};
@@ -136,6 +135,7 @@ fn main() {
         Style::CLOSE,
         &Default::default()
     );
+    render_window.set_framerate_limit(3);
 
     let mut vec = read_from_stdin();
     // event loop
@@ -148,7 +148,6 @@ fn main() {
         }
 
         vec = calculate_next_gen(&vec);
-        thread::sleep(time::Duration::from_millis(500));
         render_window.clear(&Color::BLACK);
 
         for (y, row) in vec.iter().enumerate() {
